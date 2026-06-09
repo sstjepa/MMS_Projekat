@@ -1,0 +1,28 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MmsServer", "MmsServer\MmsServer.csproj", "{E58CFCE4-BB49-40E6-BC64-D538D44C8F85}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MmsKlijent", "MmsKlijent\MmsKlijent.csproj", "{64600B98-1182-4CF4-957D-AEB5E1829063}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MmsShared", "MmsShared\MmsShared.csproj", "{954B6252-D8E0-44AA-AD99-CD7410DF36A3}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{E58CFCE4-BB49-40E6-BC64-D538D44C8F85}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E58CFCE4-BB49-40E6-BC64-D538D44C8F85}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E58CFCE4-BB49-40E6-BC64-D538D44C8F85}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E58CFCE4-BB49-40E6-BC64-D538D44C8F85}.Release|Any CPU.Build.0 = Release|Any CPU
+		{64600B98-1182-4CF4-957D-AEB5E1829063}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{64600B98-1182-4CF4-957D-AEB5E1829063}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{64600B98-1182-4CF4-957D-AEB5E1829063}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{64600B98-1182-4CF4-957D-AEB5E1829063}.Release|Any CPU.Build.0 = Release|Any CPU
+		{954B6252-D8E0-44AA-AD99-CD7410DF36A3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{954B6252-D8E0-44AA-AD99-CD7410DF36A3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{954B6252-D8E0-44AA-AD99-CD7410DF36A3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{954B6252-D8E0-44AA-AD99-CD7410DF36A3}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

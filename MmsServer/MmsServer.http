@@ -1,0 +1,6 @@
+@MmsServer_HostAddress = http://localhost:5195
+
+GET {{MmsServer_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
