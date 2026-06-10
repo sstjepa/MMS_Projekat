@@ -2,9 +2,6 @@ namespace MmsShared
 {
     public class Mpeg2DownsamplingCompression
     {
-        // 4:2:0 Downsampling for HSV. 
-        // V (Value) is kept at full resolution (like Y).
-        // H (Hue) and S (Saturation) are downsampled 2x2.
         public static byte[] Compress(byte[] input, int width, int height, out byte[] metaData)
         {
             metaData = Array.Empty<byte>();
@@ -40,12 +37,11 @@ namespace MmsShared
                             if (nx < width && ny < height)
                             {
                                 int pixelIndex = (ny * width + nx) * 3;
-                                sumH += input[pixelIndex]; // H is at offset 0
-                                sumS += input[pixelIndex + 1]; // S is at offset 1
+                                sumH += input[pixelIndex];
+                                sumS += input[pixelIndex + 1];
                                 count++;
-
-                                // Write V (full resolution)
-                                output[ny * width + nx] = input[pixelIndex + 2]; // V is at offset 2
+                                
+                                output[ny * width + nx] = input[pixelIndex + 2];
                             }
                         }
                     }
@@ -76,7 +72,6 @@ namespace MmsShared
 
             if (input.Length != vSize + hSize + sSize)
             {
-                // Return original if sizes don't match, might not be downsampled or invalid
                 return input;
             }
 

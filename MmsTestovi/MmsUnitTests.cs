@@ -14,7 +14,7 @@ namespace MmsTestovi
         [SetUp]
         public void Setup()
         {
-            _dummyPixels = new byte[300]; // 10x10 slika
+            _dummyPixels = new byte[300];
             for (int i = 0; i < _dummyPixels.Length; i++) _dummyPixels[i] = 100;
         }
 

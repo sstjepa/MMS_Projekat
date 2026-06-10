@@ -96,13 +96,21 @@ namespace MmsServer.Controllers
 
         [HttpPost("undo/{id}")]
         public IActionResult Undo(string id, [FromQuery] string username = "Anonymous") =>
-            ExecuteSessionAction(id, username, "Undo",
-                img => img.Undo() ? Ok("Undo OK.") : BadRequest("Nema Undo stanja."));
+            ExecuteSessionAction(id, username, "Undo", img =>
+            {
+                if (!img.Undo()) return BadRequest("Nema Undo stanja.");
+                FileLogger.Info("SERVER", username, "Undo", $"SessionId={id}");
+                return Ok("Undo OK.");
+            });
 
         [HttpPost("redo/{id}")]
         public IActionResult Redo(string id, [FromQuery] string username = "Anonymous") =>
-            ExecuteSessionAction(id, username, "Redo",
-                img => img.Redo() ? Ok("Redo OK.") : BadRequest("Nema Redo stanja."));
+            ExecuteSessionAction(id, username, "Redo", img =>
+            {
+                if (!img.Redo()) return BadRequest("Nema Redo stanja.");
+                FileLogger.Info("SERVER", username, "Redo", $"SessionId={id}");
+                return Ok("Redo OK.");
+            });
 
         [HttpGet("download/{id}")]
         public IActionResult Download(string id, [FromQuery] int comp = 0, [FromQuery] int channels = 3,
@@ -116,6 +124,7 @@ namespace MmsServer.Controllers
                 var compressionEnum = (MsiCompression)comp;
                 ImageFormatService.ConvertSessionImageToMsi(img, compressionEnum, channels).SaveToStream(ms);
                 ms.Position = 0;
+                FileLogger.Info("SERVER", username, "Download", $"SessionId={id}, {compressionEnum}, {channels}ch");
                 return File(ms, "application/octet-stream", $"img_{id}.msi");
             });
         }

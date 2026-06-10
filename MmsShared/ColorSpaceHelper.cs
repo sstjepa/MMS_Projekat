@@ -2,7 +2,6 @@ namespace MmsShared
 {
     public static class ColorSpaceHelper
     {
-        // Pretvara R, G, B (0-255) u H, S, V (0-255) gde se H mapira sa 0-360 na 0-255
         public static void RgbToHsv(byte r, byte g, byte b, out byte h, out byte s, out byte v)
         {
             float rf = r / 255f;
@@ -40,7 +39,6 @@ namespace MmsShared
             v = (byte)(vf * 255f);
         }
 
-        // Pretvara H, S, V (0-255) u R, G, B (0-255)
         public static void HsvToRgb(byte hByte, byte sByte, byte vByte, out byte r, out byte g, out byte b)
         {
             float hf = hByte * 360f / 255f;

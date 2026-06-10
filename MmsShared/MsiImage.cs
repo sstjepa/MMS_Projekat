@@ -172,7 +172,7 @@ namespace MmsShared
 
                 if (calculatedCrc != readCrc32)
                 {
-                    throw new InvalidDataException("CRC32 provera nije uspela! .msi fajl je korumpiran."); // 
+                    throw new InvalidDataException("CRC32 provera nije uspela! .msi fajl je korumpiran.");
                 }
 
                 stream.Position += 4;
