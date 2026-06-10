@@ -53,12 +53,42 @@ namespace MmsShared
 
             float rf = 0, gf = 0, bf = 0;
 
-            if (hf >= 0 && hf < 60) { rf = c; gf = x; bf = 0; }
-            else if (hf >= 60 && hf < 120) { rf = x; gf = c; bf = 0; }
-            else if (hf >= 120 && hf < 180) { rf = 0; gf = c; bf = x; }
-            else if (hf >= 180 && hf < 240) { rf = 0; gf = x; bf = c; }
-            else if (hf >= 240 && hf < 300) { rf = x; gf = 0; bf = c; }
-            else if (hf >= 300 && hf < 360) { rf = c; gf = 0; bf = x; }
+            if (hf >= 0 && hf < 60)
+            {
+                rf = c;
+                gf = x;
+                bf = 0;
+            }
+            else if (hf >= 60 && hf < 120)
+            {
+                rf = x;
+                gf = c;
+                bf = 0;
+            }
+            else if (hf >= 120 && hf < 180)
+            {
+                rf = 0;
+                gf = c;
+                bf = x;
+            }
+            else if (hf >= 180 && hf < 240)
+            {
+                rf = 0;
+                gf = x;
+                bf = c;
+            }
+            else if (hf >= 240 && hf < 300)
+            {
+                rf = x;
+                gf = 0;
+                bf = c;
+            }
+            else if (hf >= 300 && hf < 360)
+            {
+                rf = c;
+                gf = 0;
+                bf = x;
+            }
 
             r = (byte)Math.Clamp((rf + m) * 255f, 0, 255);
             g = (byte)Math.Clamp((gf + m) * 255f, 0, 255);

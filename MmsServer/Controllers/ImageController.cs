@@ -15,24 +15,31 @@ namespace MmsServer.Controllers
         private readonly ApiLogStore _logStore;
         private readonly Dictionary<string, IImageFilter> _filters;
 
-        public ImageController(ImageSessionManager sessionManager, ILogger<ImageController> logger, ApiLogStore logStore)
+        public ImageController(ImageSessionManager sessionManager, ILogger<ImageController> logger,
+            ApiLogStore logStore)
         {
             _sessionManager = sessionManager;
             _logger = logger;
             _logStore = logStore;
-            _filters = new IImageFilter[] { new InvertFilter(), new ContrastFilter(), new GaussianBlurFilter(), new EdgeEnhanceFilter(), new FlipFilter(), new WaterFilter(), new BurkesFilter(), new KuwaharaFilter() }
+            _filters = new IImageFilter[]
+                {
+                    new InvertFilter(), new ContrastFilter(), new GaussianBlurFilter(), new EdgeEnhanceFilter(),
+                    new FlipFilter(), new WaterFilter(), new BurkesFilter(), new KuwaharaFilter()
+                }
                 .ToDictionary(f => f.Name.ToLower(), f => f);
         }
 
         [HttpPost("upload")]
-        public async Task<IActionResult> Upload(IFormFile file)
+        public async Task<IActionResult> Upload(IFormFile file, [FromForm] string username)
         {
             if (file == null || file.Length == 0) return BadRequest("Fajl nedostaje.");
+            if (string.IsNullOrWhiteSpace(username)) return BadRequest("Korisničko ime je obavezno.");
             if (file.Length > 20_971_520) return BadRequest("Max 20MB.");
 
             string ext = Path.GetExtension(file.FileName).ToLower(), mime = file.ContentType.ToLower();
-            if (!new[] { ".png", ".jpg", ".jpeg", ".bmp", ".gif", ".msi" }.Contains(ext) || 
-                !new[] { "image/png", "image/jpg", "image/jpeg", "image/bmp", "image/gif", "application/octet-stream" }.Contains(mime))
+            if (!new[] { ".png", ".jpg", ".jpeg", ".bmp", ".gif", ".msi" }.Contains(ext) ||
+                !new[] { "image/png", "image/jpg", "image/jpeg", "image/bmp", "image/gif", "application/octet-stream" }
+                    .Contains(mime))
                 return BadRequest("Nevalidan format.");
 
             try
@@ -41,12 +48,19 @@ namespace MmsServer.Controllers
                 await file.CopyToAsync(ms);
                 ms.Position = 0;
 
-                var sessionImage = ext == ".msi" ? ImageFormatService.GetSessionImageFromMsi(MsiImage.LoadFromStream(ms)) : ImageFormatService.GetSessionImageFromStandardFormat(ms);
+                var sessionImage = ext == ".msi"
+                    ? ImageFormatService.GetSessionImageFromMsi(MsiImage.LoadFromStream(ms))
+                    : ImageFormatService.GetSessionImageFromStandardFormat(ms);
                 string id = _sessionManager.CreateSession(sessionImage);
                 _logger.LogInformation($"Upload OK: {id}");
+                FileLogger.Info("SERVER", username, "Upload", $"File={file.FileName}, SessionId={id}");
                 return Ok(new UploadResponse { SessionId = id });
             }
-            catch (Exception ex) { return StatusCode(500, ex.Message); }
+            catch (Exception ex)
+            {
+                FileLogger.Error("SERVER", username, "Upload", ex.Message);
+                return StatusCode(500, ex.Message);
+            }
         }
 
         [HttpPost("process/{id}")]
@@ -74,34 +88,54 @@ namespace MmsServer.Controllers
                 _sessionManager.UpdateImage(id, img);
                 return Ok("Obrada uspešna.");
             }
-            catch (KeyNotFoundException) { return NotFound(); }
+            catch (KeyNotFoundException)
+            {
+                return NotFound();
+            }
         }
 
         [HttpPost("undo/{id}")]
-        public IActionResult Undo(string id) => ExecuteSessionAction(id, img => img.Undo() ? Ok("Undo OK.") : BadRequest("Nema Undo stanja."));
+        public IActionResult Undo(string id, [FromQuery] string username = "Anonymous") =>
+            ExecuteSessionAction(id, username, "Undo",
+                img => img.Undo() ? Ok("Undo OK.") : BadRequest("Nema Undo stanja."));
 
         [HttpPost("redo/{id}")]
-        public IActionResult Redo(string id) => ExecuteSessionAction(id, img => img.Redo() ? Ok("Redo OK.") : BadRequest("Nema Redo stanja."));
+        public IActionResult Redo(string id, [FromQuery] string username = "Anonymous") =>
+            ExecuteSessionAction(id, username, "Redo",
+                img => img.Redo() ? Ok("Redo OK.") : BadRequest("Nema Redo stanja."));
 
         [HttpGet("download/{id}")]
-        public IActionResult Download(string id, [FromQuery] int comp = 0)
+        public IActionResult Download(string id, [FromQuery] int comp = 0, [FromQuery] int channels = 3,
+            [FromQuery] string username = "Anonymous")
         {
-            return ExecuteSessionAction(id, img =>
+            if (channels != 1 && channels != 3) return BadRequest("Broj kanala mora biti 1 ili 3.");
+
+            return ExecuteSessionAction(id, username, "Download", img =>
             {
                 var ms = new MemoryStream();
                 var compressionEnum = (MsiCompression)comp;
-                _logStore.AddLog("Download", compressionEnum.ToString(), 0);
-                ImageFormatService.ConvertSessionImageToMsi(img, compressionEnum).SaveToStream(ms);
+                ImageFormatService.ConvertSessionImageToMsi(img, compressionEnum, channels).SaveToStream(ms);
                 ms.Position = 0;
                 return File(ms, "application/octet-stream", $"img_{id}.msi");
             });
         }
 
-        private IActionResult ExecuteSessionAction(string id, Func<SessionImage, IActionResult> action)
+        private IActionResult ExecuteSessionAction(string id, string username, string action,
+            Func<SessionImage, IActionResult> handler)
         {
-            try { return action(_sessionManager.GetImage(id)); }
-            catch (KeyNotFoundException) { return NotFound(); }
-            catch (Exception ex) { return StatusCode(500, ex.Message); }
+            try
+            {
+                return handler(_sessionManager.GetImage(id));
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound();
+            }
+            catch (Exception ex)
+            {
+                FileLogger.Error("SERVER", username, action, ex.Message);
+                return StatusCode(500, ex.Message);
+            }
         }
     }
 }

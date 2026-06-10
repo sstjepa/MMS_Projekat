@@ -5,8 +5,8 @@ namespace MmsServer.Services
 {
     public class ImageSessionManager
     {
-        // Čuvamo stanje isključivo kao sirove RGB piksele u radnoj memoriji.
-        private readonly ConcurrentDictionary<string, SessionImage> _sessions = new ConcurrentDictionary<string, SessionImage>();
+        private readonly ConcurrentDictionary<string, SessionImage> _sessions =
+            new ConcurrentDictionary<string, SessionImage>();
 
         public string CreateSession(SessionImage image)
         {
@@ -21,6 +21,7 @@ namespace MmsServer.Services
             {
                 return image;
             }
+
             throw new KeyNotFoundException($"Sesija sa ID-em {sessionId} nije pronađena.");
         }
 
@@ -30,9 +31,10 @@ namespace MmsServer.Services
             {
                 throw new KeyNotFoundException($"Sesija sa ID-em {sessionId} nije pronađena.");
             }
+
             _sessions[sessionId] = image;
         }
-        
+
         public void RemoveSession(string sessionId)
         {
             _sessions.TryRemove(sessionId, out _);

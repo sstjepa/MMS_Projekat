@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using MmsShared;
 
 namespace MmsServer.Services
 {
@@ -22,6 +23,8 @@ namespace MmsServer.Services
                 Operation = operation,
                 ExecutionTimeMs = executionTimeMs
             });
+
+            FileLogger.Info("SERVER", user, operation, $"Time={executionTimeMs}ms");
         }
 
         public IEnumerable<LogEntry> GetAll()

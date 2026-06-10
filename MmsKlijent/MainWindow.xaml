@@ -18,7 +18,7 @@
                 <TextBox x:Name="TxtServerUrl" Text="http://localhost:5195" Width="150" Margin="0,0,15,0" Padding="2,4" VerticalContentAlignment="Center"/>
                 
                 <TextBlock Text="User:" VerticalAlignment="Center" Margin="0,0,5,0" FontWeight="SemiBold"/>
-                <TextBox x:Name="TxtUsername" Text="KlijentWPF" Width="100" Margin="0,0,15,0" Padding="2,4" VerticalContentAlignment="Center"/>
+                <TextBox x:Name="TxtUsername" Text="" Width="100" Margin="0,0,15,0" Padding="2,4" VerticalContentAlignment="Center"/>
 
                 <Separator Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" Margin="5,0,15,0"/>
 
@@ -33,6 +33,12 @@
                     <ComboBoxItem Content="None (0)"/>
                     <ComboBoxItem Content="Huffman (2)"/>
                     <ComboBoxItem Content="MPEG-2 (4)"/>
+                </ComboBox>
+
+                <TextBlock Text="Channels:" VerticalAlignment="Center" Margin="0,0,5,0" FontWeight="SemiBold"/>
+                <ComboBox x:Name="CmbChannels" Width="110" Margin="0,0,10,0" SelectedIndex="0" VerticalContentAlignment="Center">
+                    <ComboBoxItem Content="Color (3)"/>
+                    <ComboBoxItem Content="Grayscale (1)"/>
                 </ComboBox>
                 <Button Content="Export / Save" Width="100" Click="BtnSave_Click" Background="#107C10" Foreground="White" FontWeight="Bold" BorderThickness="0" Padding="5,7" Cursor="Hand"/>
             </StackPanel>
@@ -120,7 +126,7 @@
                             <CheckBox x:Name="ChkBatchMode" Content="Enable Batch Mode" Margin="0,0,0,15" Checked="ChkBatchMode_CheckedChanged" Unchecked="ChkBatchMode_CheckedChanged" FontWeight="SemiBold"/>
 
                             <TextBlock Text="Select Filter:" FontSize="11" Margin="0,0,0,2" Foreground="#555"/>
-                            <ComboBox x:Name="CmbFilters" Margin="0,0,0,10" SelectedIndex="0" Padding="4">
+                            <ComboBox x:Name="CmbFilters" Margin="0,0,0,10" SelectedIndex="0" Padding="4" SelectionChanged="CmbFilters_SelectionChanged">
                                 <ComboBoxItem Content="Invert"/>
                                 <ComboBoxItem Content="Contrast"/>
                                 <ComboBoxItem Content="Gaussian blur"/>
@@ -130,9 +136,10 @@
                                 <ComboBoxItem Content="Burkes"/>
                                 <ComboBoxItem Content="Kuwahara"/>
                             </ComboBox>
-                            
-                            <TextBlock Text="Parameter:" FontSize="11" Margin="0,0,0,2" Foreground="#555"/>
-                            <TextBox x:Name="TxtParameter" Text="0" Margin="0,0,0,15" Padding="4"/>
+
+                            <TextBlock x:Name="LblParameter" Text="Parametar:" FontSize="11" Margin="0,0,0,2" Foreground="#555"/>
+                            <TextBox x:Name="TxtParameter" Text="0" Margin="0,0,0,4" Padding="4"/>
+                            <TextBlock x:Name="TxtParamHint" Text="" FontSize="10" Margin="0,0,0,15" Foreground="#888" TextWrapping="Wrap"/>
                             
                             <StackPanel x:Name="PanelBatchControls" Visibility="Collapsed" Margin="0,0,0,10">
                                 <Grid Margin="0,0,0,5">

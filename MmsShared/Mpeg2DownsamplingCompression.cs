@@ -11,7 +11,7 @@ namespace MmsShared
 
             if (input == null || input.Length == 0 || width == 0 || height == 0 || input.Length != width * height * 3)
             {
-                return Array.Empty<byte>(); // Not supported or invalid
+                return Array.Empty<byte>();
             }
 
             int halfWidth = (width + 1) / 2;
@@ -40,7 +40,7 @@ namespace MmsShared
                             if (nx < width && ny < height)
                             {
                                 int pixelIndex = (ny * width + nx) * 3;
-                                sumH += input[pixelIndex];     // H is at offset 0
+                                sumH += input[pixelIndex]; // H is at offset 0
                                 sumS += input[pixelIndex + 1]; // S is at offset 1
                                 count++;
 
@@ -87,7 +87,7 @@ namespace MmsShared
                 for (int x = 0; x < width; x++)
                 {
                     int pixelIndex = (y * width + x) * 3;
-                    
+
                     int downX = x / 2;
                     int downY = y / 2;
                     int downIndex = downY * halfWidth + downX;

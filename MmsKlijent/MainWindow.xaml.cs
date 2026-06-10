@@ -17,7 +17,6 @@ namespace MmsKlijent
         private string _loadedFilePath = string.Empty;
         private readonly List<FilterOperation> _batchOperations = new List<FilterOperation>();
 
-        // Pan & Zoom variables
         private Point _startPoint;
         private Point _origin;
         private bool _isDragging;
@@ -25,11 +24,60 @@ namespace MmsKlijent
         public MainWindow()
         {
             InitializeComponent();
+            UpdateParameterHint();
+            ClientLogger.Configure(TxtServerUrl.Text.Trim());
             LogToUi("Application started successfully.");
+        }
+
+        private void CmbFilters_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            UpdateParameterHint();
+        }
+
+        private void UpdateParameterHint()
+        {
+            if (LblParameter == null || TxtParamHint == null || TxtParameter == null) return;
+
+            string filter = (CmbFilters.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? string.Empty;
+
+            switch (filter)
+            {
+                case "Contrast":
+                    LblParameter.Text = "Jačina kontrasta:";
+                    TxtParamHint.Text = "Opseg [-100, 100]. Negativno = manji kontrast.";
+                    TxtParameter.IsEnabled = true;
+                    TxtParameter.Text = "50";
+                    break;
+                case "Flip hor/vert":
+                    LblParameter.Text = "Smer preokretanja:";
+                    TxtParamHint.Text = "0 = Horizontalno, 1 = Vertikalno.";
+                    TxtParameter.IsEnabled = true;
+                    TxtParameter.Text = "0";
+                    break;
+                case "Water":
+                    LblParameter.Text = "Jačina talasa:";
+                    TxtParamHint.Text = "Amplituda talasa (npr. 10). Veće = jači efekat.";
+                    TxtParameter.IsEnabled = true;
+                    TxtParameter.Text = "10";
+                    break;
+                case "Kuwahara":
+                    LblParameter.Text = "Veličina kernela:";
+                    TxtParamHint.Text = "Neparan broj (npr. 5). Veće = jače zaglađivanje.";
+                    TxtParameter.IsEnabled = true;
+                    TxtParameter.Text = "5";
+                    break;
+                default:
+                    LblParameter.Text = "Parametar:";
+                    TxtParamHint.Text = "Ovaj filter ne koristi parametar.";
+                    TxtParameter.IsEnabled = false;
+                    TxtParameter.Text = "0";
+                    break;
+            }
         }
 
         private ServerClient GetApiClient()
         {
+            ClientLogger.Configure(TxtServerUrl.Text.Trim());
             return new ServerClient(TxtServerUrl.Text.Trim());
         }
 
@@ -38,13 +86,21 @@ namespace MmsKlijent
             string time = DateTime.Now.ToString("HH:mm:ss");
             TxtLogs.AppendText($"[{time}] {message}\n");
             TxtLogs.ScrollToEnd();
-            ClientLogger.LogInfo("UI", message);
+            string user = TxtUsername.Text.Trim();
+            ClientLogger.LogInfo(user, "UI", message);
         }
 
-        // --- BUTTON EVENTS ---
 
         private async void BtnLoadUpload_Click(object sender, RoutedEventArgs e)
         {
+            string username = TxtUsername.Text.Trim();
+            if (string.IsNullOrEmpty(username))
+            {
+                MessageBox.Show("Unesite korisničko ime pre upload-a slike!", "Upozorenje", MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+                return;
+            }
+
             var openFileDialog = new OpenFileDialog
             {
                 Filter = "Podržane slike|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.msi"
@@ -55,15 +111,14 @@ namespace MmsKlijent
                 _loadedFilePath = openFileDialog.FileName;
                 try
                 {
-                    LogToUi($"Započet upload fajla: {Path.GetFileName(_loadedFilePath)}");
+                    LogToUi($"Započet upload fajla: {Path.GetFileName(_loadedFilePath)} (User: {username})");
                     var client = GetApiClient();
-                    _currentSessionId = await client.UploadImageAsync(_loadedFilePath);
+                    _currentSessionId = await client.UploadImageAsync(_loadedFilePath, username);
                     TxtSession.Text = $"Session ID: {_currentSessionId}";
                     LogToUi($"Upload završen. Session ID: {_currentSessionId}");
-                    
+
                     await RefreshPreviewAsync();
-                    
-                    // Original prikazujemo
+
                     if (MainImage.Source != null)
                     {
                         OriginalImage.Source = MainImage.Source;
@@ -72,7 +127,8 @@ namespace MmsKlijent
                 catch (Exception ex)
                 {
                     LogToUi($"Upload Error: {ex.Message}");
-                    MessageBox.Show("Greška pri učitavanju/uploadu: " + ex.Message, "Greška", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show("Greška pri učitavanju/uploadu: " + ex.Message, "Greška", MessageBoxButton.OK,
+                        MessageBoxImage.Error);
                 }
             }
         }
@@ -83,7 +139,7 @@ namespace MmsKlijent
             if (string.IsNullOrEmpty(selectedFilter)) return;
 
             if (!float.TryParse(TxtParameter.Text, out float param)) param = 0;
-            
+
             var op = new FilterOperation { FilterName = selectedFilter, Parameter = param };
             _batchOperations.Add(op);
             LstOperations.Items.Add($"{selectedFilter} (Param: {param:F0})");
@@ -103,23 +159,32 @@ namespace MmsKlijent
                 return;
             }
 
+            if (string.IsNullOrEmpty(TxtUsername.Text.Trim()))
+            {
+                MessageBox.Show("Unesite korisničko ime za praćenje sesije!", "Upozorenje", MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+                return;
+            }
+
             var request = new BatchProcessRequest { Username = TxtUsername.Text.Trim() };
+
 
             if (ChkBatchMode.IsChecked == true)
             {
                 if (!_batchOperations.Any())
                 {
-                    MessageBox.Show("Dodajte barem jedan filter u batch listu kada je Batch Mode uključen.", "Upozorenje", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageBox.Show("Dodajte barem jedan filter u batch listu kada je Batch Mode uključen.",
+                        "Upozorenje", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
+
                 request.Operations = new List<FilterOperation>(_batchOperations);
             }
             else
             {
-                // Single filter mode
                 var selectedFilter = (CmbFilters.SelectedItem as ComboBoxItem)?.Content.ToString();
                 if (string.IsNullOrEmpty(selectedFilter)) return;
-                
+
                 if (!float.TryParse(TxtParameter.Text, out float param)) param = 0;
                 request.Operations.Add(new FilterOperation { FilterName = selectedFilter, Parameter = param });
             }
@@ -130,21 +195,22 @@ namespace MmsKlijent
             {
                 LogToUi($"Slanje zahteva za obradu ({request.Operations.Count} operacija).");
                 var watch = System.Diagnostics.Stopwatch.StartNew();
-                
+
                 var client = GetApiClient();
                 await client.ProcessImageAsync(_currentSessionId, request);
-                
+
                 watch.Stop();
                 string filterNames = string.Join(", ", request.Operations.Select(o => o.FilterName));
                 LogToUi($"Obrada uspešna: {filterNames} za {watch.ElapsedMilliseconds} ms");
-                
+
                 if (ChkBatchMode.IsChecked == true) BtnClearBatch_Click(null, null);
                 await RefreshPreviewAsync();
             }
             catch (Exception ex)
             {
                 LogToUi($"Process Error: {ex.Message}");
-                MessageBox.Show("Greška pri obradi: " + ex.Message, "Greška", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show("Greška pri obradi: " + ex.Message, "Greška", MessageBoxButton.OK,
+                    MessageBoxImage.Error);
             }
         }
 
@@ -152,7 +218,8 @@ namespace MmsKlijent
         {
             if (PanelBatchControls != null)
             {
-                PanelBatchControls.Visibility = ChkBatchMode.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+                PanelBatchControls.Visibility =
+                    ChkBatchMode.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
             }
         }
 
@@ -162,7 +229,7 @@ namespace MmsKlijent
             try
             {
                 var client = GetApiClient();
-                await client.UndoAsync(_currentSessionId);
+                await client.UndoAsync(_currentSessionId, TxtUsername.Text.Trim());
                 LogToUi("Undo uspešan.");
                 await RefreshPreviewAsync();
             }
@@ -171,7 +238,10 @@ namespace MmsKlijent
                 MessageBox.Show("Nema više stanja za Undo.", "Undo", MessageBoxButton.OK, MessageBoxImage.Information);
                 LogToUi("Undo: Nema više stanja.");
             }
-            catch (Exception ex) { LogToUi($"Undo Error: {ex.Message}"); }
+            catch (Exception ex)
+            {
+                LogToUi($"Undo Error: {ex.Message}");
+            }
         }
 
         private async void BtnRedo_Click(object sender, RoutedEventArgs e)
@@ -180,7 +250,7 @@ namespace MmsKlijent
             try
             {
                 var client = GetApiClient();
-                await client.RedoAsync(_currentSessionId);
+                await client.RedoAsync(_currentSessionId, TxtUsername.Text.Trim());
                 LogToUi("Redo uspešan.");
                 await RefreshPreviewAsync();
             }
@@ -189,14 +259,21 @@ namespace MmsKlijent
                 MessageBox.Show("Nema više stanja za Redo.", "Redo", MessageBoxButton.OK, MessageBoxImage.Information);
                 LogToUi("Redo: Nema više stanja.");
             }
-            catch (Exception ex) { LogToUi($"Redo Error: {ex.Message}"); }
+            catch (Exception ex)
+            {
+                LogToUi($"Redo Error: {ex.Message}");
+            }
         }
 
         private async void BtnSave_Click(object sender, RoutedEventArgs e)
         {
             if (string.IsNullOrEmpty(_currentSessionId)) return;
 
-            var saveFileDialog = new SaveFileDialog { Filter = "MMS Image (*.msi)|*.msi|PNG Image (*.png)|*.png|JPEG Image (*.jpg)|*.jpg|Bitmap Image (*.bmp)|*.bmp" };
+            var saveFileDialog = new SaveFileDialog
+            {
+                Filter =
+                    "MMS Image (*.msi)|*.msi|PNG Image (*.png)|*.png|JPEG Image (*.jpg)|*.jpg|Bitmap Image (*.bmp)|*.bmp|GIF Image (*.gif)|*.gif"
+            };
             if (saveFileDialog.ShowDialog() == true)
             {
                 try
@@ -213,10 +290,14 @@ namespace MmsKlijent
                         };
                     }
 
+                    // 0 = Color (3 kanala), 1 = Grayscale (1 kanal)
+                    int channels = CmbChannels.SelectedIndex == 1 ? 1 : 3;
+
                     var client = GetApiClient();
-                    await using var stream = await client.DownloadImageAsync(_currentSessionId, compression);
+                    await using var stream = await client.DownloadImageAsync(_currentSessionId, compression, channels,
+                        TxtUsername.Text.Trim());
                     string ext = Path.GetExtension(saveFileDialog.FileName).ToLower();
-                    
+
                     if (ext == ".msi")
                     {
                         stream.Position = 0;
@@ -230,26 +311,31 @@ namespace MmsKlijent
                         stream.Position = 0;
                         var msiImage = MsiImage.LoadFromStream(stream);
                         var rawRgb = ImageConverterHelper.GetRgbFromMsi(msiImage);
-                        var wpfBitmap = CreateBitmapSourceFromRgb(rawRgb, (int)msiImage.Header.Width, (int)msiImage.Header.Height);
-                        
+                        var wpfBitmap = CreateBitmapSourceFromRgb(rawRgb, (int)msiImage.Header.Width,
+                            (int)msiImage.Header.Height);
+
                         BitmapEncoder encoder = ext switch
                         {
                             ".png" => new PngBitmapEncoder(),
                             ".jpg" => new JpegBitmapEncoder(),
                             ".bmp" => new BmpBitmapEncoder(),
+                            ".gif" => new GifBitmapEncoder(),
                             _ => new PngBitmapEncoder()
                         };
                         encoder.Frames.Add(BitmapFrame.Create(wpfBitmap));
                         await using var fs = File.Create(saveFileDialog.FileName);
                         encoder.Save(fs);
                     }
+
                     LogToUi($"Uspešno preuzeto: {Path.GetFileName(saveFileDialog.FileName)}");
                 }
-                catch (Exception ex) { LogToUi($"Export Error: {ex.Message}"); }
+                catch (Exception ex)
+                {
+                    LogToUi($"Export Error: {ex.Message}");
+                }
             }
         }
 
-        // --- PREVIEW & HELPERS ---
 
         private async Task RefreshPreviewAsync()
         {
@@ -257,18 +343,24 @@ namespace MmsKlijent
             try
             {
                 var client = GetApiClient();
-                await using var stream = await client.DownloadImageAsync(_currentSessionId, 0);
+                await using var stream =
+                    await client.DownloadImageAsync(_currentSessionId, 0, 3, TxtUsername.Text.Trim());
                 var msiImage = MsiImage.LoadFromStream(stream);
                 var rawRgb = ImageConverterHelper.GetRgbFromMsi(msiImage);
-                MainImage.Source = CreateBitmapSourceFromRgb(rawRgb, (int)msiImage.Header.Width, (int)msiImage.Header.Height);
+                MainImage.Source =
+                    CreateBitmapSourceFromRgb(rawRgb, (int)msiImage.Header.Width, (int)msiImage.Header.Height);
             }
-            catch (Exception ex) { LogToUi($"Preview Error: {ex.Message}"); }
+            catch (Exception ex)
+            {
+                LogToUi($"Preview Error: {ex.Message}");
+            }
         }
 
         private BitmapSource CreateBitmapSourceFromRgb(byte[] rgbPixels, int width, int height)
         {
             int stride = width * 3;
-            return BitmapSource.Create(width, height, 96, 96, System.Windows.Media.PixelFormats.Rgb24, null, rgbPixels, stride);
+            return BitmapSource.Create(width, height, 96, 96, System.Windows.Media.PixelFormats.Rgb24, null, rgbPixels,
+                stride);
         }
 
         private void ChkCompare_CheckedChanged(object sender, RoutedEventArgs e)
@@ -289,7 +381,6 @@ namespace MmsKlijent
             }
         }
 
-        // --- PAN & ZOOM ---
         private void ScrollOriginal_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
         {
             ZoomScrollViewer(OriginalScale, e);
@@ -359,24 +450,46 @@ namespace MmsKlijent
         }
     }
 
-    // Helper za dekodiranje Msi u klijentu
     public static class ImageConverterHelper
     {
         public static byte[] GetRgbFromMsi(MsiImage msiImage)
         {
-            int totalPixels = (int)(msiImage.Header.Width * msiImage.Header.Height * 3);
+            int width = (int)msiImage.Header.Width;
+            int height = (int)msiImage.Header.Height;
+            int totalPixels = width * height * 3;
+            byte[] rgbPixels = new byte[totalPixels];
+
+            if (msiImage.Header.Channels == 1)
+            {
+                int grayLen = width * height;
+                byte[] gray = msiImage.Header.Compression == MsiCompression.Huffman
+                    ? HuffmanCompression.Decompress(msiImage.PixelData, msiImage.MetaData, grayLen)
+                    : msiImage.PixelData;
+
+                for (int p = 0; p < gray.Length; p++)
+                {
+                    int i = p * 3;
+                    rgbPixels[i] = rgbPixels[i + 1] = rgbPixels[i + 2] = gray[p];
+                }
+
+                return rgbPixels;
+            }
+
             byte[] decompressedHsv = msiImage.Header.Compression switch
             {
-                MsiCompression.Huffman => HuffmanCompression.Decompress(msiImage.PixelData, msiImage.MetaData, totalPixels),
-                MsiCompression.DownsamplingMpeg2 => Mpeg2DownsamplingCompression.Decompress(msiImage.PixelData, (int)msiImage.Header.Width, (int)msiImage.Header.Height),
+                MsiCompression.Huffman => HuffmanCompression.Decompress(msiImage.PixelData, msiImage.MetaData,
+                    totalPixels),
+                MsiCompression.DownsamplingMpeg2 => Mpeg2DownsamplingCompression.Decompress(msiImage.PixelData, width,
+                    height),
                 _ => msiImage.PixelData
             };
 
-            byte[] rgbPixels = new byte[totalPixels];
             for (int i = 0; i < decompressedHsv.Length; i += 3)
             {
-                ColorSpaceHelper.HsvToRgb(decompressedHsv[i], decompressedHsv[i + 1], decompressedHsv[i + 2], out rgbPixels[i], out rgbPixels[i + 1], out rgbPixels[i + 2]);
+                ColorSpaceHelper.HsvToRgb(decompressedHsv[i], decompressedHsv[i + 1], decompressedHsv[i + 2],
+                    out rgbPixels[i], out rgbPixels[i + 1], out rgbPixels[i + 2]);
             }
+
             return rgbPixels;
         }
     }

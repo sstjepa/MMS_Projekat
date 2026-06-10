@@ -1,12 +1,9 @@
-// Moguće je koristiti ugrađeni System.Drawing.Common samo za Bitmap konverziju kasnije
-
 namespace MmsServer.Services
 {
-    // Definišemo interfejs za naše filtere
     public interface IImageFilter
     {
         string Name { get; }
-        // Prima sirove RGB piksele i vraća modifikovane RGB piksele
+
         byte[] Apply(byte[] rgbPixels, int width, int height, float parameter = 0f);
     }
 
@@ -21,6 +18,7 @@ namespace MmsServer.Services
             {
                 result[i] = (byte)(255 - rgbPixels[i]);
             }
+
             return result;
         }
     }
@@ -42,6 +40,7 @@ namespace MmsServer.Services
                 float newValue = factor * (color - 128f) + 128f;
                 result[i] = (byte)Math.Clamp(newValue, 0, 255);
             }
+
             return result;
         }
     }
@@ -65,11 +64,12 @@ namespace MmsServer.Services
                     int destY = horizontal ? y : (height - 1 - y);
                     int destIndex = (destY * width + destX) * 3;
 
-                    result[destIndex] = rgbPixels[srcIndex];         // R
+                    result[destIndex] = rgbPixels[srcIndex]; // R
                     result[destIndex + 1] = rgbPixels[srcIndex + 1]; // G
                     result[destIndex + 2] = rgbPixels[srcIndex + 2]; // B
                 }
             }
+
             return result;
         }
     }
@@ -91,7 +91,7 @@ namespace MmsServer.Services
             int filterHeight = filter.GetLength(0);
             int filterOffset = (filterWidth - 1) / 2;
 
-            System.Threading.Tasks.Parallel.For(filterOffset, height - filterOffset, y =>
+            Parallel.For(filterOffset, height - filterOffset, y =>
             {
                 for (int x = filterOffset; x < width - filterOffset; x++)
                 {
@@ -132,6 +132,7 @@ namespace MmsServer.Services
         public override string Name => "Gaussian blur";
         protected override double Factor => 1.0 / 16.0;
         protected override double Bias => 0.0;
+
         protected override double[,] Kernel => new double[,]
         {
             { 1, 2, 1 },
@@ -145,11 +146,12 @@ namespace MmsServer.Services
         public override string Name => "Edge enhance";
         protected override double Factor => 1.0;
         protected override double Bias => 0.0;
+
         protected override double[,] Kernel => new double[,]
         {
-            {  0,  0,  0 },
-            { -1,  1,  0 },
-            {  0,  0,  0 }
+            { 0, 0, 0 },
+            { -1, 1, 0 },
+            { 0, 0, 0 }
         };
     }
 
@@ -162,7 +164,7 @@ namespace MmsServer.Services
             float waveValue = parameter > 0 ? parameter : 10f;
             byte[] result = new byte[rgbPixels.Length];
 
-            System.Threading.Tasks.Parallel.For(0, height, y =>
+            Parallel.For(0, height, y =>
             {
                 for (int x = 0; x < width; x++)
                 {
@@ -194,8 +196,6 @@ namespace MmsServer.Services
             byte[] result = new byte[rgbPixels.Length];
             Array.Copy(rgbPixels, result, rgbPixels.Length);
 
-            // Dithering algoritam je po prirodi sekvencijalan,
-            // ali ga možemo drastično ubrzati inline operacijama.
             for (int y = 0; y < height; y++)
             {
                 int rowOffset = y * width;
@@ -222,7 +222,6 @@ namespace MmsServer.Services
 
                     if (errR == 0 && errG == 0 && errB == 0) continue;
 
-                    // Inline Error Distribution for extreme performance
                     if (x + 1 < width)
                     {
                         int idx = index + 3;
@@ -230,6 +229,7 @@ namespace MmsServer.Services
                         result[idx + 1] = (byte)Math.Clamp(result[idx + 1] + (errG * 8) / 32, 0, 255);
                         result[idx + 2] = (byte)Math.Clamp(result[idx + 2] + (errB * 8) / 32, 0, 255);
                     }
+
                     if (x + 2 < width)
                     {
                         int idx = index + 6;
@@ -247,6 +247,7 @@ namespace MmsServer.Services
                             result[idx + 1] = (byte)Math.Clamp(result[idx + 1] + (errG * 2) / 32, 0, 255);
                             result[idx + 2] = (byte)Math.Clamp(result[idx + 2] + (errB * 2) / 32, 0, 255);
                         }
+
                         if (x - 1 >= 0)
                         {
                             int idx = (nextRowOffset + x - 1) * 3;
@@ -254,8 +255,7 @@ namespace MmsServer.Services
                             result[idx + 1] = (byte)Math.Clamp(result[idx + 1] + (errG * 4) / 32, 0, 255);
                             result[idx + 2] = (byte)Math.Clamp(result[idx + 2] + (errB * 4) / 32, 0, 255);
                         }
-                        
-                        // Center Bottom (x)
+
                         int idxCenter = (nextRowOffset + x) * 3;
                         result[idxCenter] = (byte)Math.Clamp(result[idxCenter] + (errR * 8) / 32, 0, 255);
                         result[idxCenter + 1] = (byte)Math.Clamp(result[idxCenter + 1] + (errG * 8) / 32, 0, 255);
@@ -268,6 +268,7 @@ namespace MmsServer.Services
                             result[idx + 1] = (byte)Math.Clamp(result[idx + 1] + (errG * 4) / 32, 0, 255);
                             result[idx + 2] = (byte)Math.Clamp(result[idx + 2] + (errB * 4) / 32, 0, 255);
                         }
+
                         if (x + 2 < width)
                         {
                             int idx = (nextRowOffset + x + 2) * 3;
@@ -290,18 +291,17 @@ namespace MmsServer.Services
         public byte[] Apply(byte[] rgbPixels, int width, int height, float parameter = 0f)
         {
             int kernelSize = parameter > 0 ? (int)parameter : 5;
-            if (kernelSize % 2 == 0) kernelSize++; // must be odd
-            
+            if (kernelSize % 2 == 0) kernelSize++;
+
             byte[] result = new byte[rgbPixels.Length];
             int offset = (kernelSize - 1) / 2;
 
-            // Ubrazanje korišćenjem paralelnog procesiranja (Multi-threading)
-            System.Threading.Tasks.Parallel.For(0, height, y =>
+            Parallel.For(0, height, y =>
             {
                 for (int x = 0; x < width; x++)
                 {
                     int index = (y * width + x) * 3;
-                    
+
                     if (x < offset || x >= width - offset || y < offset || y >= height - offset)
                     {
                         result[index] = rgbPixels[index];
@@ -313,10 +313,14 @@ namespace MmsServer.Services
                     int[] meansR = new int[4], meansG = new int[4], meansB = new int[4];
                     double[] variances = new double[4];
 
-                    GetRegionStats(rgbPixels, width, x - offset, y - offset, x, y, out meansR[0], out meansG[0], out meansB[0], out variances[0]);
-                    GetRegionStats(rgbPixels, width, x, y - offset, x + offset, y, out meansR[1], out meansG[1], out meansB[1], out variances[1]);
-                    GetRegionStats(rgbPixels, width, x - offset, y, x, y + offset, out meansR[2], out meansG[2], out meansB[2], out variances[2]);
-                    GetRegionStats(rgbPixels, width, x, y, x + offset, y + offset, out meansR[3], out meansG[3], out meansB[3], out variances[3]);
+                    GetRegionStats(rgbPixels, width, x - offset, y - offset, x, y, out meansR[0], out meansG[0],
+                        out meansB[0], out variances[0]);
+                    GetRegionStats(rgbPixels, width, x, y - offset, x + offset, y, out meansR[1], out meansG[1],
+                        out meansB[1], out variances[1]);
+                    GetRegionStats(rgbPixels, width, x - offset, y, x, y + offset, out meansR[2], out meansG[2],
+                        out meansB[2], out variances[2]);
+                    GetRegionStats(rgbPixels, width, x, y, x + offset, y + offset, out meansR[3], out meansG[3],
+                        out meansB[3], out variances[3]);
 
                     int minIndex = 0;
                     double minVariance = variances[0];
@@ -339,7 +343,8 @@ namespace MmsServer.Services
             return result;
         }
 
-        private void GetRegionStats(byte[] rgbPixels, int width, int startX, int startY, int endX, int startYMax, out int meanR, out int meanG, out int meanB, out double variance)
+        private void GetRegionStats(byte[] rgbPixels, int width, int startX, int startY, int endX, int startYMax,
+            out int meanR, out int meanG, out int meanB, out double variance)
         {
             int sumR = 0, sumG = 0, sumB = 0;
             long sumR2 = 0, sumG2 = 0, sumB2 = 0;

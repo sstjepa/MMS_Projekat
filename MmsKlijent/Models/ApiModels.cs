@@ -9,9 +9,9 @@ namespace MmsKlijent.Models
     public class BatchProcessRequest
     {
         public List<FilterOperation> Operations { get; set; } = new List<FilterOperation>();
-        public string Username { get; set; } = "KlijentWPF";
+        public string Username { get; set; } = "";
     }
-    
+
     public class UploadResponse
     {
         public string SessionId { get; set; } = string.Empty;

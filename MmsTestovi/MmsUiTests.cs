@@ -1,4 +1,3 @@
-using System.Linq;
 using NUnit.Framework;
 using MmsKlijent.Models;
 using MmsKlijent.Services;
@@ -16,8 +15,6 @@ namespace MmsTestovi
             TestContext.Progress.WriteLine($"       -> Završeno za: {ms} ms\n");
         }
 
-        // Testiramo logiku Klijentskih modela i servisa (UI logika)
-        
         [Test]
         public void BatchProcessRequest_KreiraPraznuListuUStartu()
         {
@@ -26,7 +23,8 @@ namespace MmsTestovi
             Assert.That(request.Operations, Is.Not.Null);
             Assert.That(request.Operations.Count, Is.EqualTo(0));
             sw.Stop();
-            LogTest("Provereno da li se UI batch lista ispravno inicijalizuje prazna pre dodavanja filtera.", sw.ElapsedMilliseconds);
+            LogTest("Provereno da li se UI batch lista ispravno inicijalizuje prazna pre dodavanja filtera.",
+                sw.ElapsedMilliseconds);
         }
 
         [Test]
@@ -37,7 +35,8 @@ namespace MmsTestovi
             Assert.That(op.FilterName, Is.EqualTo("Invert"));
             Assert.That(op.Parameter, Is.EqualTo(10f));
             sw.Stop();
-            LogTest("Provereno uspešno mapiranje XAML TextBox/ComboBox polja u sistemski model komande.", sw.ElapsedMilliseconds);
+            LogTest("Provereno uspešno mapiranje XAML TextBox/ComboBox polja u sistemski model komande.",
+                sw.ElapsedMilliseconds);
         }
 
         [Test]
@@ -47,7 +46,8 @@ namespace MmsTestovi
             var client = new ServerClient("http://localhost:5195");
             Assert.That(client, Is.Not.Null);
             sw.Stop();
-            LogTest("Inicijalizovan HTTP Klijent drajver pomoću adrese unete u XAML interfejsu.", sw.ElapsedMilliseconds);
+            LogTest("Inicijalizovan HTTP Klijent drajver pomoću adrese unete u XAML interfejsu.",
+                sw.ElapsedMilliseconds);
         }
 
         [Test]
@@ -57,11 +57,12 @@ namespace MmsTestovi
             var request = new BatchProcessRequest();
             request.Operations.Add(new FilterOperation { FilterName = "Invert" });
             request.Operations.Add(new FilterOperation { FilterName = "Contrast", Parameter = 20 });
-            
+
             Assert.That(request.Operations.Count, Is.EqualTo(2));
             Assert.That(request.Operations.Last().FilterName, Is.EqualTo("Contrast"));
             sw.Stop();
-            LogTest("Testirana UI logika dodavanja više operacija u Batch Listu za procesiranje.", sw.ElapsedMilliseconds);
+            LogTest("Testirana UI logika dodavanja više operacija u Batch Listu za procesiranje.",
+                sw.ElapsedMilliseconds);
         }
 
         [Test]
@@ -71,7 +72,8 @@ namespace MmsTestovi
             var response = new UploadResponse { SessionId = "test-uuid" };
             Assert.That(response.SessionId, Is.EqualTo("test-uuid"));
             sw.Stop();
-            LogTest("Proverena ispravnost deserijalizacije JSON odgovora servera nazad u WPF model.", sw.ElapsedMilliseconds);
+            LogTest("Proverena ispravnost deserijalizacije JSON odgovora servera nazad u WPF model.",
+                sw.ElapsedMilliseconds);
         }
     }
 }

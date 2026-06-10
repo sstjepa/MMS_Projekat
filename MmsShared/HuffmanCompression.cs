@@ -19,15 +19,18 @@ namespace MmsShared
                 .ToList();
 
             if (nodes.Count == 0) return new Node();
-            if (nodes.Count == 1) nodes.Add(new Node { Symbol = (nodes[0].Symbol == 0 ? (byte)1 : (byte)0), Frequency = 0 });
+            if (nodes.Count == 1)
+                nodes.Add(new Node { Symbol = (nodes[0].Symbol == 0 ? (byte)1 : (byte)0), Frequency = 0 });
 
             while (nodes.Count > 1)
             {
                 nodes = nodes.OrderBy(n => n.Frequency).ToList();
-                var parent = new Node { Frequency = nodes[0].Frequency + nodes[1].Frequency, Left = nodes[0], Right = nodes[1] };
+                var parent = new Node
+                    { Frequency = nodes[0].Frequency + nodes[1].Frequency, Left = nodes[0], Right = nodes[1] };
                 nodes.RemoveRange(0, 2);
                 nodes.Add(parent);
             }
+
             return nodes[0];
         }
 
@@ -60,17 +63,28 @@ namespace MmsShared
                 foreach (char c in codeMap[b])
                 {
                     if (c == '1') currentByte |= (byte)(1 << (7 - bitPos));
-                    if (++bitPos == 8) { msBits.WriteByte(currentByte); currentByte = 0; bitPos = 0; }
+                    if (++bitPos == 8)
+                    {
+                        msBits.WriteByte(currentByte);
+                        currentByte = 0;
+                        bitPos = 0;
+                    }
                 }
             }
+
             if (bitPos > 0) msBits.WriteByte(currentByte);
-            
+
             return msBits.ToArray();
         }
 
         private static void BuildCodeMap(Node node, string currentCode, Dictionary<byte, string> codeMap)
         {
-            if (node.IsLeaf) { codeMap[node.Symbol] = currentCode; return; }
+            if (node.IsLeaf)
+            {
+                codeMap[node.Symbol] = currentCode;
+                return;
+            }
+
             if (node.Left != null) BuildCodeMap(node.Left, currentCode + "0", codeMap);
             if (node.Right != null) BuildCodeMap(node.Right, currentCode + "1", codeMap);
         }
@@ -78,11 +92,13 @@ namespace MmsShared
         public static byte[] Decompress(byte[] input, byte[] metaData, int originalLength)
         {
             if (input == null || input.Length == 0 || originalLength == 0) return Array.Empty<byte>();
-            if (metaData == null || metaData.Length != 1024) throw new InvalidDataException("Invalid Huffman metadata.");
+            if (metaData == null || metaData.Length != 1024)
+                throw new InvalidDataException("Invalid Huffman metadata.");
 
             int[] frequencies = new int[256];
             using (var reader = new BinaryReader(new MemoryStream(metaData)))
-                for (int i = 0; i < 256; i++) frequencies[i] = reader.ReadInt32();
+                for (int i = 0; i < 256; i++)
+                    frequencies[i] = reader.ReadInt32();
 
             Node root = BuildTree(frequencies);
             byte[] output = new byte[originalLength];
@@ -101,6 +117,7 @@ namespace MmsShared
                     }
                 }
             }
+
             return output;
         }
     }
