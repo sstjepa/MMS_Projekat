@@ -15,17 +15,17 @@ namespace MmsKlijent
     {
         private string _currentSessionId = string.Empty;
         private string _loadedFilePath = string.Empty;
-        private List<FilterOperation> _batchOperations = new List<FilterOperation>();
+        private readonly List<FilterOperation> _batchOperations = new List<FilterOperation>();
 
         // Pan & Zoom variables
-        private System.Windows.Point _startPoint;
-        private System.Windows.Point _origin;
+        private Point _startPoint;
+        private Point _origin;
         private bool _isDragging;
 
         public MainWindow()
         {
             InitializeComponent();
-            LogToUI("Application started successfully.");
+            LogToUi("Application started successfully.");
         }
 
         private ServerClient GetApiClient()
@@ -33,7 +33,7 @@ namespace MmsKlijent
             return new ServerClient(TxtServerUrl.Text.Trim());
         }
 
-        private void LogToUI(string message)
+        private void LogToUi(string message)
         {
             string time = DateTime.Now.ToString("HH:mm:ss");
             TxtLogs.AppendText($"[{time}] {message}\n");
@@ -55,11 +55,11 @@ namespace MmsKlijent
                 _loadedFilePath = openFileDialog.FileName;
                 try
                 {
-                    LogToUI($"Započet upload fajla: {Path.GetFileName(_loadedFilePath)}");
+                    LogToUi($"Započet upload fajla: {Path.GetFileName(_loadedFilePath)}");
                     var client = GetApiClient();
                     _currentSessionId = await client.UploadImageAsync(_loadedFilePath);
                     TxtSession.Text = $"Session ID: {_currentSessionId}";
-                    LogToUI($"Upload završen. Session ID: {_currentSessionId}");
+                    LogToUi($"Upload završen. Session ID: {_currentSessionId}");
                     
                     await RefreshPreviewAsync();
                     
@@ -71,7 +71,7 @@ namespace MmsKlijent
                 }
                 catch (Exception ex)
                 {
-                    LogToUI($"Upload Error: {ex.Message}");
+                    LogToUi($"Upload Error: {ex.Message}");
                     MessageBox.Show("Greška pri učitavanju/uploadu: " + ex.Message, "Greška", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             }
@@ -128,7 +128,7 @@ namespace MmsKlijent
 
             try
             {
-                LogToUI($"Slanje zahteva za obradu ({request.Operations.Count} operacija).");
+                LogToUi($"Slanje zahteva za obradu ({request.Operations.Count} operacija).");
                 var watch = System.Diagnostics.Stopwatch.StartNew();
                 
                 var client = GetApiClient();
@@ -136,14 +136,14 @@ namespace MmsKlijent
                 
                 watch.Stop();
                 string filterNames = string.Join(", ", request.Operations.Select(o => o.FilterName));
-                LogToUI($"Obrada uspešna: {filterNames} za {watch.ElapsedMilliseconds} ms");
+                LogToUi($"Obrada uspešna: {filterNames} za {watch.ElapsedMilliseconds} ms");
                 
                 if (ChkBatchMode.IsChecked == true) BtnClearBatch_Click(null, null);
                 await RefreshPreviewAsync();
             }
             catch (Exception ex)
             {
-                LogToUI($"Process Error: {ex.Message}");
+                LogToUi($"Process Error: {ex.Message}");
                 MessageBox.Show("Greška pri obradi: " + ex.Message, "Greška", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
@@ -163,15 +163,15 @@ namespace MmsKlijent
             {
                 var client = GetApiClient();
                 await client.UndoAsync(_currentSessionId);
-                LogToUI("Undo uspešan.");
+                LogToUi("Undo uspešan.");
                 await RefreshPreviewAsync();
             }
             catch (HttpRequestException httpEx) when (httpEx.Message.Contains("400"))
             {
                 MessageBox.Show("Nema više stanja za Undo.", "Undo", MessageBoxButton.OK, MessageBoxImage.Information);
-                LogToUI("Undo: Nema više stanja.");
+                LogToUi("Undo: Nema više stanja.");
             }
-            catch (Exception ex) { LogToUI($"Undo Error: {ex.Message}"); }
+            catch (Exception ex) { LogToUi($"Undo Error: {ex.Message}"); }
         }
 
         private async void BtnRedo_Click(object sender, RoutedEventArgs e)
@@ -181,15 +181,15 @@ namespace MmsKlijent
             {
                 var client = GetApiClient();
                 await client.RedoAsync(_currentSessionId);
-                LogToUI("Redo uspešan.");
+                LogToUi("Redo uspešan.");
                 await RefreshPreviewAsync();
             }
             catch (HttpRequestException httpEx) when (httpEx.Message.Contains("400"))
             {
                 MessageBox.Show("Nema više stanja za Redo.", "Redo", MessageBoxButton.OK, MessageBoxImage.Information);
-                LogToUI("Redo: Nema više stanja.");
+                LogToUi("Redo: Nema više stanja.");
             }
-            catch (Exception ex) { LogToUI($"Redo Error: {ex.Message}"); }
+            catch (Exception ex) { LogToUi($"Redo Error: {ex.Message}"); }
         }
 
         private async void BtnSave_Click(object sender, RoutedEventArgs e)
@@ -204,9 +204,13 @@ namespace MmsKlijent
                     int compression = 0;
                     if (saveFileDialog.FilterIndex == 1)
                     {
-                        var compStr = (CmbCompression.SelectedItem as ComboBoxItem)?.Content.ToString();
-                        if (compStr != null && compStr.Contains("2")) compression = 2;
-                        else if (compStr != null && compStr.Contains("4")) compression = 4;
+                        // 0 = None, 1 = Huffman (2), 2 = MPEG-2 (4)
+                        compression = CmbCompression.SelectedIndex switch
+                        {
+                            1 => 2,
+                            2 => 4,
+                            _ => 0
+                        };
                     }
 
                     var client = GetApiClient();
@@ -215,8 +219,11 @@ namespace MmsKlijent
                     
                     if (ext == ".msi")
                     {
-                        using var fileStream = File.Create(saveFileDialog.FileName);
-                        await stream.CopyToAsync(fileStream);
+                        stream.Position = 0;
+                        using var ms = new MemoryStream();
+                        await stream.CopyToAsync(ms);
+                        byte[] finalBytes = ms.ToArray();
+                        await File.WriteAllBytesAsync(saveFileDialog.FileName, finalBytes);
                     }
                     else
                     {
@@ -233,12 +240,12 @@ namespace MmsKlijent
                             _ => new PngBitmapEncoder()
                         };
                         encoder.Frames.Add(BitmapFrame.Create(wpfBitmap));
-                        using var fs = File.Create(saveFileDialog.FileName);
+                        await using var fs = File.Create(saveFileDialog.FileName);
                         encoder.Save(fs);
                     }
-                    LogToUI($"Uspešno preuzeto: {Path.GetFileName(saveFileDialog.FileName)}");
+                    LogToUi($"Uspešno preuzeto: {Path.GetFileName(saveFileDialog.FileName)}");
                 }
-                catch (Exception ex) { LogToUI($"Export Error: {ex.Message}"); }
+                catch (Exception ex) { LogToUi($"Export Error: {ex.Message}"); }
             }
         }
 
@@ -255,7 +262,7 @@ namespace MmsKlijent
                 var rawRgb = ImageConverterHelper.GetRgbFromMsi(msiImage);
                 MainImage.Source = CreateBitmapSourceFromRgb(rawRgb, (int)msiImage.Header.Width, (int)msiImage.Header.Height);
             }
-            catch (Exception ex) { LogToUI($"Preview Error: {ex.Message}"); }
+            catch (Exception ex) { LogToUi($"Preview Error: {ex.Message}"); }
         }
 
         private BitmapSource CreateBitmapSourceFromRgb(byte[] rgbPixels, int width, int height)
@@ -285,15 +292,15 @@ namespace MmsKlijent
         // --- PAN & ZOOM ---
         private void ScrollOriginal_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
         {
-            ZoomScrollViewer(ScrollOriginal, OriginalScale, e);
+            ZoomScrollViewer(OriginalScale, e);
         }
 
         private void ScrollProcessed_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
         {
-            ZoomScrollViewer(ScrollProcessed, ProcessedScale, e);
+            ZoomScrollViewer(ProcessedScale, e);
         }
 
-        private void ZoomScrollViewer(ScrollViewer scrollViewer, System.Windows.Media.ScaleTransform scaleTransform, MouseWheelEventArgs e)
+        private void ZoomScrollViewer(System.Windows.Media.ScaleTransform scaleTransform, MouseWheelEventArgs e)
         {
             e.Handled = true;
             double zoom = e.Delta > 0 ? 0.1 : -0.1;
@@ -316,7 +323,7 @@ namespace MmsKlijent
         private void StartPan(ScrollViewer scrollViewer, MouseButtonEventArgs e)
         {
             _startPoint = e.GetPosition(scrollViewer);
-            _origin = new System.Windows.Point(scrollViewer.HorizontalOffset, scrollViewer.VerticalOffset);
+            _origin = new Point(scrollViewer.HorizontalOffset, scrollViewer.VerticalOffset);
             scrollViewer.CaptureMouse();
             _isDragging = true;
         }
@@ -333,8 +340,8 @@ namespace MmsKlijent
 
         private void PanScrollViewer(ScrollViewer scrollViewer, MouseEventArgs e)
         {
-            System.Windows.Point currentPoint = e.GetPosition(scrollViewer);
-            System.Windows.Vector v = _startPoint - currentPoint;
+            Point currentPoint = e.GetPosition(scrollViewer);
+            Vector v = _startPoint - currentPoint;
             scrollViewer.ScrollToHorizontalOffset(_origin.X + v.X);
             scrollViewer.ScrollToVerticalOffset(_origin.Y + v.Y);
         }

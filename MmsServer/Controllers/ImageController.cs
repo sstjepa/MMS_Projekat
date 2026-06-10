@@ -84,12 +84,14 @@ namespace MmsServer.Controllers
         public IActionResult Redo(string id) => ExecuteSessionAction(id, img => img.Redo() ? Ok("Redo OK.") : BadRequest("Nema Redo stanja."));
 
         [HttpGet("download/{id}")]
-        public IActionResult Download(string id, [FromQuery] MsiCompression comp = MsiCompression.None)
+        public IActionResult Download(string id, [FromQuery] int comp = 0)
         {
             return ExecuteSessionAction(id, img =>
             {
                 var ms = new MemoryStream();
-                ImageFormatService.ConvertSessionImageToMsi(img, comp).SaveToStream(ms);
+                var compressionEnum = (MsiCompression)comp;
+                _logStore.AddLog("Download", compressionEnum.ToString(), 0);
+                ImageFormatService.ConvertSessionImageToMsi(img, compressionEnum).SaveToStream(ms);
                 ms.Position = 0;
                 return File(ms, "application/octet-stream", $"img_{id}.msi");
             });

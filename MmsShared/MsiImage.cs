@@ -51,6 +51,10 @@ namespace MmsShared
         // Metoda za upisivanje u binarni stream (enkoder)
         public void SaveToStream(Stream stream)
         {
+            // OBAVEZNO ažuriramo dužine u zaglavlju pre upisa da bi odgovarale stvarnim podacima
+            Header.MetaLen = (uint)MetaData.Length;
+            Header.PixelLen = (uint)PixelData.Length;
+
             // Koristimo MemoryStream kako bismo lako pokupili sve bajtove pre računanja CRC32
             using (var memoryStream = new MemoryStream())
             {
@@ -66,8 +70,8 @@ namespace MmsShared
                     writer.Write((byte)Header.ColorSpace);
                     writer.Write((byte)Header.Compression);
                     writer.Write(Header.Reserved);
-                    writer.Write((uint)MetaData.Length);
-                    writer.Write((uint)PixelData.Length);
+                    writer.Write(Header.MetaLen);
+                    writer.Write(Header.PixelLen);
 
                     // 2. Upis metapodataka [cite: 76, 77]
                     if (MetaData.Length > 0)
@@ -99,9 +103,26 @@ namespace MmsShared
         public static MsiImage LoadFromStream(Stream stream)
         {
             var image = new MsiImage();
+            long initialPos = stream.Position;
 
             using (var reader = new BinaryReader(stream, Encoding.ASCII, leaveOpen: true))
             {
+                // Čitamo sve bajtove pre 4 zadnja bajta (CRC32) radi računanja
+                int dataLength = (int)(stream.Length - stream.Position - 4);
+                if (dataLength < 0) throw new FormatException("Fajl je prekratak.");
+                
+                byte[] dataForCrc = reader.ReadBytes(dataLength);
+                uint actualCrc = Crc32Algorithm.Compute(dataForCrc);
+                uint expectedCrc = reader.ReadUInt32();
+
+                if (expectedCrc != actualCrc)
+                {
+                    throw new InvalidDataException($"CRC32 validacija nije uspela! Fajl je korumpiran. Očekivano: {expectedCrc}, Dobijeno: {actualCrc}");
+                }
+
+                // Vraćamo se na početak da učitamo zaglavlje po protokolu
+                stream.Position = initialPos;
+
                 // 1. Čitanje i provera magičnog broja
                 byte[] magicBytes = reader.ReadBytes(4);
                 string magic = Encoding.ASCII.GetString(magicBytes);

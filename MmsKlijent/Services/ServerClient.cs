@@ -59,7 +59,7 @@ namespace MmsKlijent.Services
         public async Task<Stream> DownloadImageAsync(string sessionId, int compressionType)
         {
             // Compression: 0=None, 2=Huffman, 4=MPEG2 Downsampling
-            var response = await _httpClient.GetAsync($"api/image/download/{sessionId}?compression={compressionType}");
+            var response = await _httpClient.GetAsync($"api/image/download/{sessionId}?comp={compressionType}");
             response.EnsureSuccessStatusCode();
 
             return await response.Content.ReadAsStreamAsync();
