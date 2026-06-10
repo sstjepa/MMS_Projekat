@@ -99,73 +99,75 @@
 
             <!-- RIGHT: CONTROLS -->
             <Border Grid.Column="1" Background="#F9F9F9" BorderBrush="#D0D0D0" BorderThickness="1,0,0,0">
-                <Grid Margin="15">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-
-                    <StackPanel Grid.Row="0">
-                        <!-- View Options -->
-                        <TextBlock Text="VIEW OPTIONS" FontWeight="Bold" Foreground="#666" Margin="0,0,0,10"/>
-                        <CheckBox x:Name="ChkCompare" Content="Compare Mode (Split Screen)" Margin="0,0,0,20" IsChecked="False" Checked="ChkCompare_CheckedChanged" Unchecked="ChkCompare_CheckedChanged"/>
-
-                        <Separator Margin="0,0,0,15" Background="#E0E0E0"/>
-
-                        <!-- Filters -->
-                        <TextBlock Text="IMAGE FILTERS" FontWeight="Bold" Foreground="#666" Margin="0,0,0,10"/>
-                        
-                        <CheckBox x:Name="ChkBatchMode" Content="Enable Batch Mode" Margin="0,0,0,15" Checked="ChkBatchMode_CheckedChanged" Unchecked="ChkBatchMode_CheckedChanged" FontWeight="SemiBold"/>
-
-                        <TextBlock Text="Select Filter:" FontSize="11" Margin="0,0,0,2" Foreground="#555"/>
-                        <ComboBox x:Name="CmbFilters" Margin="0,0,0,10" SelectedIndex="0" Padding="4">
-                            <ComboBoxItem Content="Invert"/>
-                            <ComboBoxItem Content="Contrast"/>
-                            <ComboBoxItem Content="Gaussian blur"/>
-                            <ComboBoxItem Content="Edge enhance"/>
-                            <ComboBoxItem Content="Flip hor/vert"/>
-                            <ComboBoxItem Content="Water"/>
-                            <ComboBoxItem Content="Burkes"/>
-                            <ComboBoxItem Content="Kuwahara"/>
-                        </ComboBox>
-                        
-                        <TextBlock Text="Parameter:" FontSize="11" Margin="0,0,0,2" Foreground="#555"/>
-                        <TextBox x:Name="TxtParameter" Text="0" Margin="0,0,0,15" Padding="4"/>
-                        
-                        <StackPanel x:Name="PanelBatchControls" Visibility="Collapsed" Margin="0,0,0,10">
-                            <Grid Margin="0,0,0,5">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <Button Grid.Column="0" Content="Add to Batch" Margin="0,0,2.5,0" Click="BtnAddFilter_Click" Padding="4" Background="#EFEFEF" BorderBrush="#CCC" BorderThickness="1" Cursor="Hand"/>
-                                <Button Grid.Column="1" Content="Clear Batch" Margin="2.5,0,0,0" Click="BtnClearBatch_Click" Padding="4" Background="#EFEFEF" BorderBrush="#CCC" BorderThickness="1" Cursor="Hand"/>
-                            </Grid>
-                            <TextBlock Text="Batch List:" FontSize="11" Margin="0,0,0,2" Foreground="#555"/>
-                            <ListBox x:Name="LstOperations" Height="100" BorderBrush="#CCC"/>
-                        </StackPanel>
-
-                        <Button Content="PROCESS IMAGE" Height="40" Background="#0078D7" Foreground="White" FontWeight="Bold" BorderThickness="0" Margin="0,10,0,20" Click="BtnProcess_Click" Cursor="Hand"/>
-                    </StackPanel>
-
-                    <!-- Logs & Session -->
-                    <Grid Grid.Row="2">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <Grid Margin="15">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
-                        
-                        <Separator Grid.Row="0" Margin="0,0,0,15" Background="#E0E0E0" VerticalAlignment="Top"/>
-                        
-                        <TextBlock Grid.Row="0" Text="SESSION INFO" FontWeight="Bold" Foreground="#666" Margin="0,15,0,5"/>
-                        <TextBox Grid.Row="1" x:Name="TxtSession" TextWrapping="Wrap" IsReadOnly="True" Background="#EEE" MinHeight="30" Margin="0,0,0,15" BorderBrush="#CCC" Padding="4"/>
 
-                        <TextBlock Grid.Row="2" Text="SYSTEM LOGS" FontWeight="Bold" Foreground="#666" VerticalAlignment="Top"/>
-                        <TextBox Grid.Row="2" x:Name="TxtLogs" Background="#FAFAFA" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="11" Margin="0,20,0,0" BorderBrush="#CCC" Padding="4"/>
+                        <StackPanel Grid.Row="0">
+                            <!-- View Options -->
+                            <TextBlock Text="VIEW OPTIONS" FontWeight="Bold" Foreground="#666" Margin="0,0,0,10"/>
+                            <CheckBox x:Name="ChkCompare" Content="Compare Mode (Split Screen)" Margin="0,0,0,20" IsChecked="False" Checked="ChkCompare_CheckedChanged" Unchecked="ChkCompare_CheckedChanged"/>
+
+                            <Separator Margin="0,0,0,15" Background="#E0E0E0"/>
+
+                            <!-- Filters -->
+                            <TextBlock Text="IMAGE FILTERS" FontWeight="Bold" Foreground="#666" Margin="0,0,0,10"/>
+                            
+                            <CheckBox x:Name="ChkBatchMode" Content="Enable Batch Mode" Margin="0,0,0,15" Checked="ChkBatchMode_CheckedChanged" Unchecked="ChkBatchMode_CheckedChanged" FontWeight="SemiBold"/>
+
+                            <TextBlock Text="Select Filter:" FontSize="11" Margin="0,0,0,2" Foreground="#555"/>
+                            <ComboBox x:Name="CmbFilters" Margin="0,0,0,10" SelectedIndex="0" Padding="4">
+                                <ComboBoxItem Content="Invert"/>
+                                <ComboBoxItem Content="Contrast"/>
+                                <ComboBoxItem Content="Gaussian blur"/>
+                                <ComboBoxItem Content="Edge enhance"/>
+                                <ComboBoxItem Content="Flip hor/vert"/>
+                                <ComboBoxItem Content="Water"/>
+                                <ComboBoxItem Content="Burkes"/>
+                                <ComboBoxItem Content="Kuwahara"/>
+                            </ComboBox>
+                            
+                            <TextBlock Text="Parameter:" FontSize="11" Margin="0,0,0,2" Foreground="#555"/>
+                            <TextBox x:Name="TxtParameter" Text="0" Margin="0,0,0,15" Padding="4"/>
+                            
+                            <StackPanel x:Name="PanelBatchControls" Visibility="Collapsed" Margin="0,0,0,10">
+                                <Grid Margin="0,0,0,5">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Button Grid.Column="0" Content="Add to Batch" Margin="0,0,2.5,0" Click="BtnAddFilter_Click" Padding="4" Background="#EFEFEF" BorderBrush="#CCC" BorderThickness="1" Cursor="Hand"/>
+                                    <Button Grid.Column="1" Content="Clear Batch" Margin="2.5,0,0,0" Click="BtnClearBatch_Click" Padding="4" Background="#EFEFEF" BorderBrush="#CCC" BorderThickness="1" Cursor="Hand"/>
+                                </Grid>
+                                <TextBlock Text="Batch List:" FontSize="11" Margin="0,0,0,2" Foreground="#555"/>
+                                <ListBox x:Name="LstOperations" Height="100" BorderBrush="#CCC"/>
+                            </StackPanel>
+
+                            <Button Content="PROCESS IMAGE" Height="40" Background="#0078D7" Foreground="White" FontWeight="Bold" BorderThickness="0" Margin="0,10,0,20" Click="BtnProcess_Click" Cursor="Hand"/>
+                        </StackPanel>
+
+                        <!-- Logs & Session -->
+                        <Grid Grid.Row="2">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            
+                            <Separator Grid.Row="0" Margin="0,0,0,15" Background="#E0E0E0" VerticalAlignment="Top"/>
+                            
+                            <TextBlock Grid.Row="0" Text="SESSION INFO" FontWeight="Bold" Foreground="#666" Margin="0,15,0,5"/>
+                            <TextBox Grid.Row="1" x:Name="TxtSession" TextWrapping="Wrap" IsReadOnly="True" Background="#EEE" MinHeight="30" Margin="0,0,0,15" BorderBrush="#CCC" Padding="4"/>
+
+                            <TextBlock Grid.Row="2" Text="SYSTEM LOGS" FontWeight="Bold" Foreground="#666" VerticalAlignment="Top"/>
+                            <TextBox Grid.Row="2" x:Name="TxtLogs" TextWrapping="Wrap" Height="150" Background="#FAFAFA" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="11" Margin="0,20,0,0" BorderBrush="#CCC" Padding="4"/>
+                        </Grid>
                     </Grid>
-                </Grid>
+                </ScrollViewer>
             </Border>
         </Grid>
     </Grid>
